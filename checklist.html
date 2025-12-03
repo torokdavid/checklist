@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ Trade Journal: Teljes Napló</title>
+    <style>
+        /* ALAP BEÁLLÍTÁSOK ÉS SZÍNSÉMA (Türkizkék, előző verzió) */
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; 
+            margin: 0; 
+            padding: 0;
+            background-color: #0a0a0a; 
+            color: #f0f0f0; 
+            line-height: 1.5;
+        }
+        .container { 
+            max-width: 700px; 
+            margin: 25px auto; 
+            padding: 25px; 
+            background: #1c1c1c; 
+            border-radius: 16px; 
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6); 
+        }
+        h1 { 
+            color: #18ffff; 
+            text-align: center; 
+            margin-bottom: 30px;
+            font-size: 2em;
+        }
+        h2 { color: #f0f0f0; margin-bottom: 15px; font-size: 1.4em; }
+        .section-title { 
+            border-bottom: 2px solid #333; 
+            padding-bottom: 8px; 
+            margin-top: 35px;
+        }
+        .category-title { 
+            color: #909090; 
+            font-size: 1.1em; 
+            margin-top: 25px; 
+            margin-bottom: 15px; 
+            padding-left: 10px; 
+            border-left: 4px solid #18ffff; 
+            font-weight: 600;
+        } 
+
+        /* INPUT ÉS SELECT MEZŐK */
+        .selector-group { margin-bottom: 20px; display: flex; align-items: center; justify-content: center; }
+        .selector-group label { margin-right: 15px; font-weight: 600; color: #a0a0a0; white-space: nowrap; }
+        .selector-group select, input[type="number"], textarea { 
+            padding: 12px; 
+            border-radius: 8px; 
+            border: 1px solid #444; 
+            background-color: #2a2a2a; 
+            color: #f0f0f0; 
+            box-sizing: border-box; 
+            transition: border-color 0.3s;
+        }
+        .selector-group select:focus, input[type="number"]:focus, textarea:focus {
+             border-color: #18ffff;
+             outline: none;
+        }
+        
+        /* Dupla P/L input container és a Notes mező */
+        .input-group-container { display: flex; gap: 20px; margin-top: 20px; flex-wrap: wrap; }
+        
+        /* P/L Konténer */
+        .pl-rr-group { flex: 1; min-width: 250px; } 
+        .pl-rr-group > label { display: block; margin-bottom: 8px; font-weight: 600; color: #a0a0a0; }
+        .pl-rr-group .input-pair label { 
+            font-weight: normal; 
+            display: block; 
+            margin-bottom: 4px;
+            color: #b0b0b0;
+            font-size: 0.9em;
+        }
+        .pl-rr-group .input-pair input { width: 100%; }
+        .pl-rr-group .input-pair { flex: 1; }
+
+        .notes-group { flex: 1; min-width: 250px; }
+        .notes-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #a0a0a0; }
+        .notes-group textarea { width: 100%; min-height: 100px; }
+
+        /* GOMBOK */
+        button { 
+            padding: 14px 20px; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            width: 100%; 
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-top: 15px;
+        }
+        button:active { transform: scale(0.99); } 
+
+        .news-button { background-color: #ffb300; color: #1c1c1c; margin-bottom: 25px; } 
+        .news-button:hover { background-color: #e69100; }
+        
+        .save-button { background-color: #18ffff; color: #1c1c1c; margin-top: 30px; } 
+        .save-button:hover { background-color: #00e5e5; }
+
+        /* CHECKLIST ÉS P/L EREDMÉNY KIJELZÉS */
+        .score { 
+            font-size: 2em; 
+            text-align: center; 
+            padding: 20px; 
+            border: 3px solid #18ffff; 
+            border-radius: 10px; 
+            font-weight: bold; 
+            color: white;
+            transition: border-color 0.4s;
+            margin-bottom: 20px;
+        }
+
+        .item-list { list-style: none; padding: 0; }
+        .item-list li { 
+            padding: 15px; 
+            margin-bottom: 10px;
+            background-color: #242424; 
+            border-radius: 8px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+        }
+        input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; accent-color: #4caf50; }
+
+        /* NAPLÓ BEJEGYZÉSEK */
+        .trade-record { 
+            border: 1px solid #333; 
+            padding: 0; 
+            margin-top: 15px; 
+            border-radius: 10px; 
+            background-color: #2a2a2a;
+            position: relative;
+            list-style: none;
+        }
+
+        /* STÍLUS AZ ÖSSZECSUKHATÓ ELEMEKHEZ */
+        .trade-details { width: 100%; padding: 0; }
+        .trade-details summary { display: block; cursor: pointer; padding: 18px; border-radius: 10px; font-weight: bold; font-size: 1.1em; position: relative; }
+        .trade-details summary::-webkit-details-marker { display: none; }
+        .trade-details summary::before { content: '▶'; margin-right: 10px; transition: transform 0.2s; color: #18ffff; }
+        .trade-details[open] summary::before { content: '▼'; }
+        
+        .details-content { padding: 0 18px 18px 18px; border-top: 1px dashed #333; margin-top: 5px; }
+        .details-content p { margin: 8px 0; }
+        
+        .trade-record .pl-value.profit { color: #4caf50; font-weight: 700; } 
+        .trade-record .pl-value.loss { color: #e53935; font-weight: 700; } 
+        .trade-record .pl-value.neutral { color: #a0a0a0; font-weight: 700; } 
+        .trade-record .notes-log { font-style: italic; color: #bdbdbd; margin-top: 15px; padding-top: 10px; border-top: 1px dashed #333; }
+        .trade-record .notes-log strong { color: #18ffff; font-weight: 600; margin-right: 5px; font-size: 1em; }
+        .trade-record span.category-title-log { color: #18ffff; margin-top: 15px; display: block; font-weight: 600; }
+        
+        /* Törlés Gomb CSS */
+        .delete-button { position: absolute; top: 10px; right: 10px; background: #e53935; color: white; border: none; border-radius: 50%; width: 30px; height: 30px; font-size: 16px; font-weight: bold; cursor: pointer; line-height: 1; padding: 0; margin: 0; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); transition: background-color 0.2s; z-index: 10; }
+        .delete-button:hover { background-color: #c62828; transform: scale(1.05); }
+
+        /* Szerkesztés Gomb */
+        .edit-button { position: absolute; top: 10px; right: 50px; background: #18ffff; color: #1c1c1c; border: none; border-radius: 50%; width: 30px; height: 30px; font-size: 16px; font-weight: bold; cursor: pointer; line-height: 1; padding: 0; margin: 0; box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4); transition: background-color 0.2s; z-index: 10; }
+        .edit-button:hover { background-color: #00e5e5; transform: scale(1.05); }
+        
+        /* Stílus a szerkesztési mód jelzésére */
+        .editing-mode { background-color: #18ffff; color: #1c1c1c; animation: pulse 1s infinite alternate; }
+        @keyframes pulse { from { opacity: 1; } to { opacity: 0.8; } }
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📈 Trade Journal</h1>
+        
+        <div id="edit-indicator" style="text-align:center; padding: 10px; margin-bottom: 20px; border-radius: 8px; display:none;">
+            <strong>MÓDOSÍTÁS ALATT!</strong> Ne feledd el újra menteni.
+        </div>
+        
+        <h2 class="section-title">Új Trade Ellenőrzése</h2>
+        
+        <div class="selector-group">
+            <label for="checklist-select">Választott Stratégia:</label>
+            <select id="checklist-select" onchange="switchChecklist()">
+                </select>
+        </div>
+
+        <button class="news-button" onclick="window.open('https://www.forexfactory.com/calendar', '_blank')">
+            🚨 HÍR ELLENŐRZÉS: Gazdasági Naptár Megnyitása
+        </button>
+
+        <div class="score" id="score-display">Teljesülés: 0.00%</div>
+        
+        <div class="input-group-container">
+            <div class="pl-rr-group">
+                <label>💰 Trade Eredménye:</label>
+                <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                    <div class="input-pair">
+                        <label for="pl-rr-input">R:R (Risk/Reward)</label>
+                        <input type="number" step="0.01" id="pl-rr-input" placeholder="pl. 1.5" value="">
+                    </div>
+                    <div class="input-pair">
+                        <label for="pl-dollar-input">Dollár ($)</label>
+                        <input type="number" step="0.01" id="pl-dollar-input" placeholder="pl. 75.20" value="">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="notes-group">
+                <label for="notes-input">📝 Megjegyzések / Tanulságok:</label>
+                <textarea id="notes-input" placeholder="Rögzítsd a trade pszichológiáját és a tanulságokat..."></textarea>
+            </div>
+        </div>
+        
+        <ul class="item-list" id="checklist-container">
+            </ul>
+        
+        <button class="save-button" onclick="saveTrade()">✅ Trade Mentése és Lezárása</button>
+
+        <h2 class="section-title">📉 Korábbi Trade-ek Naplója</h2>
+        <ul class="past-trades" id="past-trades-container">
+            </ul>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'tradingChecklistHistory';
+        
+        // Globális változó a szerkesztési módhoz
+        let editingIndex = null; 
+
+        const CHECKLIST_TEMPLATES = {
+            'Dávid stratégia': { 
+                'Order Block Validitás': [
+                    { description: "Van likviditás?", isMet: false },
+                    { description: "Van imbalance?", isMet: false },
+                    { description: "Nem inducement?", isMet: false },
+                ],
+                'Belépési Feltételek': [
+                    { description: "Érintett zónát?", isMet: false },
+                    { description: "Volt Choc törés?", isMet: false },
+                    { description: "Volt visszateszt?", isMet: false }
+                ]
+            },
+            'Beni stratégia': {
+                 'Általános Feltételek': [
+                    { description: "Tiszta trend van (200 EMA felett/alatt)?", isMet: false },
+                    { description: "A Breakout gyertya erős momentumot mutat?", isMet: false },
+                    { description: "Az R:R arány eléri az 1:2-t?", isMet: false },
+                 ],
+                 'Kockázatkezelés': [
+                    { description: "A trade mérete a max. 1% rizikóba illeszkedik?", isMet: false },
+                    { description: "Pénz vissza a SL helyett a belépőbe téve?", isMet: false }
+                 ]
+            }
+        };
+        
+        let activeChecklistName = Object.keys(CHECKLIST_TEMPLATES)[0]; 
+        let currentChecklistItems = {}; 
+
+        const container = document.getElementById('checklist-container');
+        const scoreDisplay = document.getElementById('score-display');
+        const pastTradesContainer = document.getElementById('past-trades-container');
+        const selectElement = document.getElementById('checklist-select');
+        const plRrInput = document.getElementById('pl-rr-input'); 
+        const plDollarInput = document.getElementById('pl-dollar-input'); 
+        const notesInput = document.getElementById('notes-input'); 
+        const editIndicator = document.getElementById('edit-indicator');
+
+        function resetInputs() {
+             plRrInput.value = '';
+             plDollarInput.value = ''; 
+             notesInput.value = '';
+             editingIndex = null; 
+             editIndicator.style.display = 'none';
+        }
+
+        function switchChecklist() {
+            activeChecklistName = selectElement.value;
+            currentChecklistItems = JSON.parse(JSON.stringify(CHECKLIST_TEMPLATES[activeChecklistName]));
+            renderChecklist();
+            resetInputs(); 
+        }
+
+        function calculateScore() {
+            let totalItems = 0;
+            let metItems = 0;
+            
+            Object.keys(currentChecklistItems).forEach(categoryName => {
+                currentChecklistItems[categoryName].forEach(item => {
+                    totalItems++;
+                    if (item.isMet) {
+                        metItems++;
+                    }
+                });
+            });
+            
+            if (totalItems === 0) {
+                scoreDisplay.textContent = "Teljesülés: 0.00%";
+                return 0.0;
+            }
+
+            const score = (metItems / totalItems) * 100;
+            scoreDisplay.textContent = `Teljesülés: ${score.toFixed(2)}% (${activeChecklistName})`;
+            
+            if (score < 50) {
+                scoreDisplay.style.borderColor = '#e53935'; 
+            } else if (score < 80) {
+                scoreDisplay.style.borderColor = '#ffb300'; 
+            } else {
+                scoreDisplay.style.borderColor = '#4caf50'; 
+            }
+            return score;
+        }
+
+        // FŐ FUNKCIÓ: Mentés vagy Szerkesztés felülírása
+        function saveTrade() {
+            const score = calculateScore();
+            const tradeRR = parseFloat(plRrInput.value) || 0; 
+            const tradeDollar = parseFloat(plDollarInput.value) || 0; 
+            const tradeNotes = notesInput.value.trim();
+            
+            const newTradeRecord = {
+                date: new Date().toLocaleString('hu-HU'),
+                score: score.toFixed(2),
+                tradeRR: tradeRR.toFixed(2), 
+                tradeDollar: tradeDollar.toFixed(2), 
+                tradeNotes: tradeNotes,
+                checklistName: activeChecklistName,
+                itemsByCategory: JSON.parse(JSON.stringify(currentChecklistItems)) 
+            };
+            
+            let history = getTradeHistory();
+
+            if (editingIndex !== null) {
+                newTradeRecord.date = history[editingIndex].date; 
+                history[editingIndex] = newTradeRecord;
+            } else {
+                history.unshift(newTradeRecord); 
+            }
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+
+            switchChecklist();
+            loadPastTrades();
+        }
+
+        function getTradeHistory() {
+            const historyString = localStorage.getItem(STORAGE_KEY);
+            return historyString ? JSON.parse(historyString) : [];
+        }
+        
+        // Törlés funkció
+        window.deleteTrade = function(index) {
+            if (!confirm("Biztosan törölni szeretnéd ezt a trade-et a naplóból?")) {
+                return;
+            }
+            
+            let history = getTradeHistory();
+            history.splice(index, 1);
+            
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+            loadPastTrades();
+            resetInputs(); 
+        }
+
+        // ÚJ FUNKCIÓ: Szerkesztés Betöltése
+        window.editTrade = function(index) {
+            const history = getTradeHistory();
+            const tradeToEdit = history[index];
+            
+            // 1. Szerkesztési mód aktiválása
+            editingIndex = index;
+            editIndicator.style.display = 'block';
+            editIndicator.className = 'editing-mode';
+            
+            // 2. Checklist váltása
+            activeChecklistName = tradeToEdit.checklistName;
+            selectElement.value = activeChecklistName;
+            
+            // 3. Adatok feltöltése a mezőkbe (R:R ÉS $)
+            plRrInput.value = tradeToEdit.tradeRR;
+            plDollarInput.value = tradeToEdit.tradeDollar;
+            notesInput.value = tradeToEdit.tradeNotes;
+            
+            // 4. Checklist adatok feltöltése
+            currentChecklistItems = tradeToEdit.itemsByCategory;
+            renderChecklist();
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+
+        function loadPastTrades() {
+            const history = getTradeHistory();
+            pastTradesContainer.innerHTML = ''; 
+            
+            if (history.length === 0) {
+                pastTradesContainer.innerHTML = '<li class="trade-record" style="text-align:center; padding: 18px;">Még nincs elmentett trade a naplóban. Kezdj egy új trade-et!</li>';
+                return;
+            }
+
+            history.forEach((trade, index) => { 
+                const li = document.createElement('li');
+                li.className = 'trade-record';
+                
+                let plClass = 'neutral';
+                if (parseFloat(trade.tradeRR) > 0) { 
+                    plClass = 'profit';
+                } else if (parseFloat(trade.tradeRR) < 0) {
+                    plClass = 'loss';
+                }
+
+                // 1. Összecsukott rész (Summary): R:R ÉS $
+                let summaryContent = `
+                    <span style="color:#18ffff;"># ${trade.checklistName}</span> | 
+                    <span class="pl-label">R:R:</span> 
+                    <span class="pl-value ${plClass}">${trade.tradeRR} R</span>
+                    <span class="pl-label" style="margin-left: 15px;">| $:</span> 
+                    <span class="pl-value ${plClass}">$${trade.tradeDollar}</span>
+                    
+                    <button class="delete-button" onclick="deleteTrade(${index}); event.stopPropagation();">❌</button>
+                    <button class="edit-button" onclick="editTrade(${index}); event.stopPropagation();">✏️</button>
+                `;
+                
+                // 2. Kinyitott rész (Details)
+                let itemDetails = '';
+                
+                Object.keys(trade.itemsByCategory).forEach(categoryName => {
+                    itemDetails += `<span class="category-title-log">▶ ${categoryName}:</span>`;
+                    trade.itemsByCategory[categoryName].forEach(item => {
+                        const status = item.isMet ? '✅' : '❌';
+                        itemDetails += `<span class="details" style="display:block; margin-left: 10px;">${status} ${item.description}</span>`;
+                    });
+                });
+                
+                let notesHtml = '';
+                if (trade.tradeNotes && trade.tradeNotes.length > 0) {
+                    notesHtml = `<p class="notes-log"><strong>📝 Megjegyzés:</strong> ${trade.tradeNotes}</p>`;
+                }
+                
+                let detailsContent = `
+                    <div class="details-content">
+                        <p><strong>Dátum:</strong> ${trade.date}</p>
+                        <p><strong>Pontszám:</strong> ${trade.score}%</p>
+                        ${itemDetails}
+                        ${notesHtml}
+                    </div>
+                `;
+
+                li.innerHTML = `
+                    <details class="trade-details">
+                        <summary>${summaryContent}</summary>
+                        ${detailsContent}
+                    </details>
+                `;
+                pastTradesContainer.appendChild(li);
+            });
+        }
+        
+        function renderChecklist() {
+            container.innerHTML = ''; 
+            
+            Object.keys(currentChecklistItems).forEach(categoryName => {
+                
+                const categoryTitle = document.createElement('h3');
+                categoryTitle.className = 'category-title';
+                categoryTitle.textContent = categoryName;
+                container.appendChild(categoryTitle);
+
+                currentChecklistItems[categoryName].forEach((item, index) => {
+                    const li = document.createElement('li');
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.checked = item.isMet;
+                    checkbox.id = `${activeChecklistName}-${categoryName}-${index}`; 
+
+                    checkbox.addEventListener('change', () => {
+                        item.isMet = checkbox.checked;
+                        calculateScore();
+                    });
+
+                    const label = document.createElement('label');
+                    label.htmlFor = checkbox.id;
+                    label.textContent = item.description;
+                    label.style.marginRight = '10px';
+
+                    li.appendChild(label);
+                    li.appendChild(checkbox);
+                    container.appendChild(li);
+                });
+            });
+            calculateScore();
+        }
+        
+        function initChecklistApp() {
+            Object.keys(CHECKLIST_TEMPLATES).forEach(name => {
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = name;
+                selectElement.appendChild(option);
+            });
+            
+            switchChecklist();
+            loadPastTrades();
+        }
+
+        initChecklistApp();
+    </script>
+</body>
+</html>
